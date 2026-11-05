@@ -2187,7 +2187,7 @@ function legendaMarca(j, text){
   if(r.caixa==="minuscula") t=t.toLocaleLowerCase("pt-BR");
   else if(r.caixa==="maiuscula") t=t.toLocaleUpperCase("pt-BR");
   else t=t.charAt(0).toLocaleUpperCase("pt-BR")+t.slice(1);
-  if(r.ponto){ if(!/[.!?…"”]$/.test(t)) t=t.replace(/[,;:]$/,"")+"."; }
+  if(r.ponto){ if(!/[.!?…"”,;:]$/.test(t)) t+="."; }
   else if(r.caixa==="minuscula"){ t=t.replace(/[.,;:!]+(?=\s|$)/g,""); }
   else t=t.replace(/[.,;:]$/,"");
   return t;
