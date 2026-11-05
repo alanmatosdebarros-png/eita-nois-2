@@ -2506,12 +2506,15 @@ function kfAt(j, t){ const k=(j.kfs||[]).filter(k=>k.t<=t+1e-3).sort((a,b)=>b.t-
 function centerAt(j, t){
   const kfs=(j.kfs||[]).slice().sort((a,b)=>a.t-b.t); if(!kfs.length) return {cx:0.5, cy:0.4, z:1};
   let i=kfs.findIndex(k=>k.t>t+1e-3); i = i<0 ? kfs.length-1 : Math.max(0,i-1);
-  const k=kfs[i];
-  /* movimento suave: duração cresce com a distância do pan (pan cinematográfico), easeInOutCubic */
-  if(j.smooth && i>0){ const p=kfs[i-1], dist=Math.hypot(k.cx-p.cx,(k.cy-p.cy)*0.8), dur=clamp(0.45+dist*1.6, 0.5, 1.2),
-    f=clamp((t-k.t)/dur,0,1), e=f<.5?4*f*f*f:1-Math.pow(-2*f+2,3)/2;
-    return {cx:p.cx+(k.cx-p.cx)*e, cy:p.cy+(k.cy-p.cy)*e, z:(p.z||1)+((k.z||1)-(p.z||1))*e}; }
-  return {cx:k.cx, cy:k.cy, z:k.z||1};
+  /* corte seco só quando o próprio vídeo troca de plano (ou o corte da edição);
+     dentro do mesmo plano a câmera desliza, com duração que cresce com a distância */
+  const novo = kfs.some(x=>x.corte!==undefined);
+  const pos=(n, tt, d)=>{ const k=kfs[n]; const suave = n>0 && (novo ? !k.corte : !!j.smooth);
+    if(!suave || d>8) return {cx:k.cx, cy:k.cy, z:k.z||1};
+    const p=pos(n-1, k.t, d+1), dist=Math.hypot(k.cx-p.cx,(k.cy-p.cy)*0.8), dur=clamp(0.6+dist*1.8, 0.7, 1.6),
+      f=clamp((tt-k.t)/dur,0,1), e=f<.5?4*f*f*f:1-Math.pow(-2*f+2,3)/2;
+    return {cx:p.cx+(k.cx-p.cx)*e, cy:p.cy+(k.cy-p.cy)*e, z:(p.z||1)+((k.z||1)-(p.z||1))*e}; };
+  return pos(i, t, 0);
 }
 function faixaTopo(j){ const m=marcaDe(j); if(ehCustom(m)){ const sp=specDe(j); return !!sp && sp.tipo==="faixa"; } return j.fmt==="Tarja Sensacionalista" || (m!=="gnt" && j.fmt==="Tarja de Contexto"); }
 function bandFrac(j, fmt){ if(ehCustom(marcaDe(j))){ const sp=specDe(j); if(!sp||sp.tipo!=="faixa"||!(j.tarja||"").trim()) return 0; const [w,h]=FMTS[fmt]||[1080,1920]; const r=h/w, k=r>=1.6?1:r>=1.15?0.845:r>=0.9?0.89:0.9; return clamp((sp.altura||21)/100*k,0.05,0.5); } if(marcaDe(j)==="telecine" && fmt!=="9x16") return 0; return (faixaTopo(j) && (j.tarja||"").trim()) ? (fmt==="9x16"?0.213:fmt==="4x5"?0.18:0.19) : 0; }
@@ -2878,7 +2881,12 @@ function buildKeyframes(j){
   const L=linkFaces(j); const first=(segsOf(j)[0]||{in:0}).in;
   if(!L.frames.some(f=>f.fs.length)) return [{t:first, cx:0.5, cy:0.4}];
   const kfs=[];
-  const push=(t, id, p)=>{ p=p||{cx:0.5,cy:0.4}; const last=kfs[kfs.length-1]; if(last && t-last.t<0.35){ last.cx=p.cx; last.cy=p.cy; last.tr=id; return; } if(last && Math.abs(last.cx-p.cx)<0.03 && Math.abs(last.cy-p.cy)<0.05 && last.tr===id) return; kfs.push({t:+t.toFixed(2), cx:p.cx, cy:p.cy, tr:id}); };
+  const SEGURA=2.0;   // tempo mínimo segurando um enquadramento antes de mexer de novo (dentro do mesmo plano)
+  const push=(t, id, p, corte)=>{ p=p||{cx:0.5,cy:0.4}; const last=kfs[kfs.length-1];
+    if(last && t-last.t<0.35){ last.cx=p.cx; last.cy=p.cy; last.tr=id; if(corte) last.corte=true; return; }
+    if(!corte && last && t-last.t<SEGURA) return;
+    if(!corte && last && Math.abs(last.cx-p.cx)<0.05 && Math.abs(last.cy-p.cy)<0.06) return;
+    kfs.push({t:+t.toFixed(2), cx:p.cx, cy:p.cy, tr:id, corte:!!corte}); };
   const big=fs=>fs.filter(f=>f.w>=0.02);
   const pickIn=(fr, i, seg)=>{ // melhor rosto pra começar um plano: quem mais fala no próximo 1 s, senão o maior
     const cands=big(fr.fs).length?big(fr.fs):fr.fs; if(!cands.length) return null;
@@ -2892,20 +2900,20 @@ function buildKeyframes(j){
       const t=Math.max(f.t, seg.in);
       const present=new Set(f.fs.map(x=>x.id));
       const newShot = shot===null || f.shot!==shot;
-      if(newShot){ shot=f.shot; cand=null; cur=pickIn(f,i,seg); const p=cur?facePos(L,cur,f.t,f.t+0.8):null; push(i===0||t<=seg.in+0.01?seg.in:t-0.07, cur, p||{cx:0.5,cy:0.4}); anchor=p; lost=0; return; }
+      if(newShot){ shot=f.shot; cand=null; cur=pickIn(f,i,seg); const p=cur?facePos(L,cur,f.t,f.t+0.8):null; push(i===0||t<=seg.in+0.01?seg.in:t-0.07, cur, p||{cx:0.5,cy:0.4}, true); anchor=p; lost=0; return; }
       if(cur==null){ cur=pickIn(f,i,seg); if(cur){ const p=facePos(L,cur,f.t,f.t+0.8); push(t,cur,p); anchor=p; } return; }
-      if(!present.has(cur)){ lost+= (i? f.t-fr[i-1].t : 0); if(lost>0.6){ const nx=pickIn(f,i,seg); if(nx){ cur=nx; const p=facePos(L,cur,f.t,f.t+0.8); push(t,cur,p); anchor=p; } lost=0; } return; }
+      if(!present.has(cur)){ lost+= (i? f.t-fr[i-1].t : 0); if(lost>1.0){ const nx=pickIn(f,i,seg); if(nx){ cur=nx; const p=facePos(L,cur,f.t,f.t+0.8); push(t,cur,p); anchor=p; } lost=0; } return; }
       lost=0;
       // troca de quem fala
       let best=cur, bv=speakScore(L,cur,f.t); const curV=bv;
       for(const x of big(f.fs)){ if(x.id===cur) continue; const v=speakScore(L,x.id,f.t); if(v>bv){ bv=v; best=x.id; } }
-      if(best!==cur && bv>0.035 && bv>curV*1.35){ if(cand!==best){ cand=best; candT=f.t; } else if(f.t-candT>=0.6){ cur=best; cand=null; const p=facePos(L,cur,candT,candT+0.8); push(Math.max(candT-0.2, seg.in), cur, p); anchor=p; return; } }
+      if(best!==cur && bv>0.035 && bv>curV*1.5){ if(cand!==best){ cand=best; candT=f.t; } else if(f.t-candT>=1.2){ cur=best; cand=null; const p=facePos(L,cur,candT,candT+0.8); push(Math.max(candT-0.2, seg.in), cur, p); anchor=p; return; } }
       else if(best===cur) cand=null;
       // a pessoa andou: segue
-      const me=f.fs.find(x=>x.id===cur); if(anchor && me && Math.abs(me.cx-anchor.cx)>Math.max(0.06, me.w*0.9)){ const p=facePos(L,cur,f.t,f.t+0.5); if(p){ push(t,cur,p); anchor=p; } }
+      const me=f.fs.find(x=>x.id===cur); if(anchor && me && Math.abs(me.cx-anchor.cx)>Math.max(0.12, me.w*1.4)){ const p=facePos(L,cur,f.t,f.t+0.5); if(p){ push(t,cur,p); anchor=p; } }
     });
   }
-  if(!kfs.length) kfs.push({t:first, cx:0.5, cy:0.4});
+  if(!kfs.length) kfs.push({t:first, cx:0.5, cy:0.4, corte:true});
   return kfs.sort((a,b)=>a.t-b.t);
 }
 function pickThumbs(j){
