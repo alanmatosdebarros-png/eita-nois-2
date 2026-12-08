@@ -631,6 +631,9 @@ html[data-tema] input[type=search],html[data-tema] input[type=date],html[data-te
 .tlx{width:100%;min-width:0;box-sizing:border-box;align-self:stretch}
 .tlx-strip{width:100%}
 .pvig.on ~ .hint2{display:none}
+.cwbox{position:relative;max-width:100%}
+.cwbox > .hintlado{position:absolute;left:calc(100% + 12px);bottom:8px;width:150px;font-size:11px;line-height:1.35;color:var(--muted);background:none;padding:0;border-radius:0;pointer-events:none;backdrop-filter:none}
+@media (max-width:900px){ .cwbox > .hintlado{position:static;width:auto;margin-top:6px;text-align:center} }
 /* ===== Search Lab e Insights ===== */
 .slgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
 .slcard{border-top:3px solid var(--c)!important}
@@ -1407,7 +1410,7 @@ html[data-tema] .ini-acv b{font-variant-numeric:tabular-nums}
     <div class="grid-r" id="revBody">
       <div class="stage">
         <div class="tabs" id="pvFmt"></div>
-        <div class="canvaswrap" id="cw"><canvas id="pv" width="540" height="960"></canvas><div class="ig-ui pvig" id="pvIg"></div><span class="hint2">arraste pra reenquadrar · Alt+setas ajusta fino · duplo clique vai pro rosto · Ctrl+roda dá zoom</span></div>
+        <div class="cwbox"><div class="canvaswrap" id="cw"><canvas id="pv" width="540" height="960"></canvas><div class="ig-ui pvig" id="pvIg"></div></div><span class="hint2 hintlado">arraste pra reenquadrar · Alt+setas ajusta fino · duplo clique vai pro rosto · Ctrl+roda dá zoom</span></div>
         <input type="range" class="scrub" id="scrub" min="0" max="1000" value="0" aria-label="Posição">
         <div class="ctrl">
           <button class="btn sm" id="playBtn">▶ Play</button>
@@ -2605,8 +2608,8 @@ function drawBug(ctx, W, H, fmt, j, oT){
   const mk=marcaDe(j);
   if(mk!=="gnt"){ if(typeof desenhaAssinatura==="function" && desenhaAssinatura(ctx,W,H,fmt,j)) return; const im=marcaLogos[mk]; if(!im) return; const bw=W*0.16, bh=bw*im.height/im.width; const y = (j.fmt==="Tarja de Contexto"&&(j.tarja||"").trim()) ? H*bandFrac(j,fmt)+W*0.04 : W*0.06; ctx.drawImage(im, W-W*0.06-bw, y, bw, bh); return; }
   const R=cabecaRect(bugRect(W,H,fmt,j), j); if(!R) return;
-  if(cabecaAnim && oT!=null){ const m=cabecaAnim.meta, fi=Math.floor(oT*m.fps);
-    if(fi>=0 && fi < m.frames){ const k=R.h/(m.F[3]-m.F[1]); const ux=R.x-m.F[0]*k, uy=R.y-m.F[1]*k;
+  if(cabecaAnim && oT!=null){ const m=cabecaAnim.meta, fi=((Math.floor(oT*m.fps)%m.frames)+m.frames)%m.frames;   /* gira sem parar, em loop */
+    { const k=R.h/(m.F[3]-m.F[1]); const ux=R.x-m.F[0]*k, uy=R.y-m.F[1]*k;
       const sx=(fi%m.cols)*m.fw, sy=Math.floor(fi/m.cols)*m.fh; ctx.drawImage(cabecaAnim.img, sx, sy, m.fw, m.fh, ux, uy, m.fw*k, m.fh*k); return; } }
   ctx.drawImage(cabecaImg, R.x, R.y, R.w, R.h);
 }
@@ -2791,10 +2794,15 @@ async function analyze(j){
   step("asr","run");
   let cues=[];
   if(asrOk && asr){
+    /* áudio lido direto do arquivo, com o tempo exato de cada amostra. O áudio gravado enquanto o vídeo toca chega atrasado
+       em relação à imagem, e isso deixava a legenda atrasada. Se a leitura direta falhar, usa o áudio gravado. */
+    let leitor=null; try{ const M=await mbLoad(); const input=new M.Input({source:new M.BlobSource(file), formats:M.ALL_FORMATS}); const at=await input.getPrimaryAudioTrack(); if(at) leitor=await leitorDeAudio(M, at); }catch(e){ console.warn("leitura direta do áudio", e); leitor=null; }
     for(let i=0;i<pcmWins.length;i++){
-      const {w,chunks,rate}=pcmWins[i];
+      const {w:w0,chunks,rate}=pcmWins[i];
       step("asr","run",`trecho ${i+1} de ${pcmWins.length}: preparando áudio`);
-      const pcm=await resample16k(chunks, rate);
+      let pcm=null, w=w0;
+      if(leitor){ try{ const r=await leitor(w0.a, w0.b); if(r && r.pcm && r.pcm.length>16000){ pcm=r.pcm; w=Object.assign({}, w0, {a:(r.t0!=null?r.t0:w0.a)}); } }catch(e){ console.warn("leitura direta do áudio", e); } }
+      if(!pcm) pcm=await resample16k(chunks, rate);
       step("asr","run",`trecho ${i+1} de ${pcmWins.length}: transcrevendo`);
       let out=null, words=null;
       try{ out=await asr(pcm, {language:"portuguese", task:"transcribe", return_timestamps:"word", chunk_length_s:30, stride_length_s:5});
@@ -3152,7 +3160,7 @@ function draw(){
   const D=outDur(cur); $("#scrub").value=D?Math.round(outPos/D*1000):0; $("#tNow").textContent=fmtT(outPos)+" / "+fmtT(D);
   cuesSync();
   const mi=momentIdx(cur,outPos), nm=momentsOf(cur).length; $$("#kfList .mom").forEach(el=>el.classList.toggle("now", +el.dataset.mi===mi));
-  const h=$("#cw .hint2"); if(h) h.textContent = nm>1 ? "arraste pra reenquadrar o momento "+(mi+1) : "arraste pra reenquadrar";
+  const h=$(".cwbox .hintlado"); if(h) h.textContent = nm>1 ? "arraste pra reenquadrar o momento "+(mi+1) : "arraste pra reenquadrar";
   if(typeof tlSync==="function") tlSync();
 }
 async function playPreview(){
