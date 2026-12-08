@@ -377,7 +377,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
 .cal span b{color:var(--fg)}
 .idea{display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px;align-items:start}
 .pv916{position:relative;aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:#111 center/cover no-repeat;box-shadow:0 0 0 1px var(--line)}
-.pv916 .tj{position:absolute;left:8%;right:8%;top:40%;padding:7px 9px;border-radius:7px;font:600 13px/1.15 var(--body);text-align:center;color:#fff;background:#3912B2}
+.pv916 .tj{position:absolute;left:8%;right:8%;top:40%;padding:7px 9px;border-radius:7px;font:600 13px/1.15 var(--body);text-align:center;color:#fff;background:#772260}
 .pv916 .band{position:absolute;left:0;right:0;top:0;height:21%;display:flex;align-items:flex-end;justify-content:center;padding:0 10% 5%;text-align:center;font:700 13px/1.15 var(--body)}
 .pv916 .lg{position:absolute;left:6%;right:6%;bottom:22%;text-align:center;font:600 12px/1.2 var(--body);color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
 .pv916 .noimg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:12px;padding:20px;text-align:center}
@@ -438,7 +438,7 @@ html[data-tema="claro"]{
   --fg:#16171b; --muted:#5d616b; --faint:#8e929b;
   --accent:#e8461a; --accent-2:#ff6b3d; --accent-soft:rgba(232,70,26,.09); --accent-ink:#c2380f;
   --ok:#1f9d55; --ok-bg:rgba(31,157,85,.10); --warn:#b86e00; --warn-bg:rgba(199,119,0,.10); --bad:#d93025; --bad-bg:rgba(217,48,37,.08);
-  --tarja:#3912B2; --tarja-bg:rgba(57,18,178,.08);
+  --tarja:#772260; --tarja-bg:rgba(119,34,96,.08);
   --input:#ffffff; --shadow:0 1px 2px rgba(22,23,27,.04), 0 8px 24px -12px rgba(22,23,27,.12);
   --r:18px; --r-sm:12px;
 }
@@ -2167,7 +2167,7 @@ const LIMITS = {aspa:{max:59,label:"Aspa: até 59 s"}, trecho:{max:150,label:"Tr
 
 /* ---------- marcas ---------- */
 const MARCAS = {
-  gnt:{nome:"GNT", cor:"#3912B2", cor2:"#CA7CD8",
+  gnt:{nome:"GNT", cor:"#772260", cor2:"#C460A4",
     formatos:["Tarja Sensacionalista","Tarja de Contexto","Vídeo Aspas","Aspa estática","IN/OUT","Dinâmico"],
     regra:{caixa:"frase", ponto:true, cor:"#ffffff", label:"Maiúscula e ponto"}, dims:["9x16","4x5","1x1"]}
 };
@@ -2529,7 +2529,7 @@ function cropRect(j, fmt, t, half){
 
 /* ---------- desenho do quadro (prévia e render) ---------- */
 /* padrão GNT (templates da pasta ENTREGA 3): roxo 3912B2, PP Mori SemiBold, legenda branca com contorno 3, bug embaixo no centro */
-const GNT = {roxo:"#3912B2", lilas:"#CA7CD8", laranja:"#CC820D", lima:"#D5E9AA", vermelho:"#EA0F2F"};
+const GNT = {roxo:"#772260", lilas:"#C460A4", laranja:"#FB9555", lima:"#19A0C5", vermelho:"#F67292"};   /* paleta GTA VI: vinho, rosa neon, laranja, ciano, rosa */
 const FORMATOS = ["Tarja Sensacionalista","Tarja de Contexto","Vídeo Aspas","IN/OUT","Dinâmico"];
 let logoImg=null; const bugImgs={}; let fontsReady=false; const marcaLogos={};
 const FONT = () => fontsReady ? '"PP Mori", "DM Sans", sans-serif' : '"DM Sans", sans-serif';
@@ -2540,11 +2540,11 @@ function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo
 function cleanTarja(t){ return String(t||"").trim().replace(/^["“]|["”]$/g,""); }
 /* regras GNT (guia "Boas práticas"):
    - texto das tarjas em caixa baixa (só a primeira letra maiúscula), blocado e sem viúva
-   - Contexto e Aspas: sempre roxas, fixas na abertura sem efeito, 4 s de leitura e só movimento de saída, nunca sobre o rosto
-   - Aspas: texto e aspas verdes, aspas nas pontas da caixa
+   - Contexto e Aspas: sempre vinho, fixas na abertura sem efeito, 4 s de leitura e só movimento de saída, nunca sobre o rosto
+   - Aspas: texto e aspas ciano, aspas nas pontas da caixa
    - Sensacionalista: sempre 2 linhas, perto da base da faixa, 4 cores; bug centralizado embaixo
    - demais formatos: bug alinhado à direita, em cima, na margem do 4x5 */
-const SENS_CORES = {"roxa":[GNT.roxo,"#fff"], "preta":["#0B0013","#fff"], "branca":["#fff","#0B0013"], "branca-roxa":["#fff",GNT.roxo]};
+const SENS_CORES = {"roxa":[GNT.roxo,"#fff"], "preta":["#17062D","#fff"], "branca":["#fff","#17062D"], "branca-roxa":["#fff",GNT.roxo]};
 function caixaBaixa(t){ t=cleanTarja(t); if(!t) return t; const low=t.toLocaleLowerCase("pt-BR"); return low.charAt(0).toLocaleUpperCase("pt-BR")+low.slice(1); }
 /* quebra blocada: menor nº de linhas que cabe na largura, com linhas do tamanho mais parecido possível (sem viúva) */
 function blockLines(ctx, text, maxW, forceN){
@@ -2580,12 +2580,18 @@ function trimmed(im){
   bugTrim.set(im,out); return out;
 }
 let bugAnim=null; // {meta, img}
+/* logo do Eita nóis (cabeça): entra girando no mesmo lugar do bug da GNT e fica parado depois. Os bugs do kit só servem de referência de posição. */
+const CABECA = {png:"marca/cabeca.png", sprite:"marca/cabeca-entrada.webp", fps:24, frames:145, cols:12, fw:287, fh:265, F:[63.36,0.32,223.04,264]};
+let cabecaImg=null, cabecaAnim=null, cabecaP=null;
+function carregarCabeca(){ return cabecaP ||= (async()=>{ const ld=src=>new Promise(r=>{ const im=new Image(); im.onload=()=>r(im); im.onerror=()=>r(null); im.src=src; }); const [a,b]=await Promise.all([ld(CABECA.png), ld(CABECA.sprite)]); cabecaImg=a; cabecaAnim=b?{meta:CABECA, img:b}:null; })(); }
+/* onde a cabeça fica: alinhada à direita do bug (centralizada no formato Sensacionalista), centrada na altura dele, com o dobro da altura */
+function cabecaRect(P, j){ if(!P||!cabecaImg) return null; const h=P.h*2, w=h*cabecaImg.width/cabecaImg.height; const x = j.fmt==="Tarja Sensacionalista" ? P.x+P.w/2-w/2 : P.x+P.w-w; return {x, y:P.y+P.h/2-h/2, w, h}; }
 function bugRect(W, H, fmt, j){
   // devolve onde o logo parado fica neste formato, e qual recorte usar
   const t9=bugImgs["9x16"]&&trimmed(bugImgs["9x16"]), t34=(bugImgs["4x5"]||bugImgs["3x4"])&&trimmed(bugImgs["4x5"]||bugImgs["3x4"]), t11=bugImgs["1x1"]&&trimmed(bugImgs["1x1"]), ta=bugImgs.any&&trimmed(bugImgs.any);
   const any = t9||t34||t11||ta||(logoImg&&{img:logoImg,w:logoImg.width,h:logoImg.height,full:false});
-  if(!any && !bugAnim) return null;
-  const ref = any || {img:null, w:bugAnim.meta.F[2]-bugAnim.meta.F[0], h:bugAnim.meta.F[3]-bugAnim.meta.F[1]};
+  if(!any && !cabecaImg) return null;
+  const ref = any || {img:null, w:168, h:87};
   if(j.fmt==="Tarja Sensacionalista"){ const bw=W*0.1415, bh=bw*ref.h/ref.w, cy=H*(fmt==="9x16"?0.93:0.925); return {t:ref, x:(W-bw)/2, y:cy-bh/2, w:bw, h:bh}; }
   const k=W/1080;
   const byPng = (t)=>({t, x:(t.x0/t.sw)*W, y:(t.y0/t.sw)*W*(t.sw/1080)*(1080/t.sw), w:t.w*W/t.sw, h:t.h*W/t.sw});
@@ -2598,11 +2604,11 @@ function bugRect(W, H, fmt, j){
 function drawBug(ctx, W, H, fmt, j, oT){
   const mk=marcaDe(j);
   if(mk!=="gnt"){ if(typeof desenhaAssinatura==="function" && desenhaAssinatura(ctx,W,H,fmt,j)) return; const im=marcaLogos[mk]; if(!im) return; const bw=W*0.16, bh=bw*im.height/im.width; const y = (j.fmt==="Tarja de Contexto"&&(j.tarja||"").trim()) ? H*bandFrac(j,fmt)+W*0.04 : W*0.06; ctx.drawImage(im, W-W*0.06-bw, y, bw, bh); return; }
-  const P=bugRect(W,H,fmt,j); if(!P) return;
-  if(bugAnim && oT!=null){ const m=bugAnim.meta, fi=Math.floor(oT*m.fps);
-    if(fi < m.frames){ const Fw=m.F[2]-m.F[0], k=P.w/Fw; const ux=P.x-(m.F[0]-m.U[0])*k, uy=P.y-(m.F[1]-m.U[1])*k;
-      const sx=(fi%m.cols)*m.fw, sy=Math.floor(fi/m.cols)*m.fh; ctx.drawImage(bugAnim.img, sx, sy, m.fw, m.fh, ux, uy, m.fw*k, m.fh*k); return; } }
-  if(P.t && P.t.img) ctx.drawImage(P.t.img, P.x, P.y, P.w, P.h);
+  const R=cabecaRect(bugRect(W,H,fmt,j), j); if(!R) return;
+  if(cabecaAnim && oT!=null){ const m=cabecaAnim.meta, fi=Math.floor(oT*m.fps);
+    if(fi>=0 && fi < m.frames){ const k=R.h/(m.F[3]-m.F[1]); const ux=R.x-m.F[0]*k, uy=R.y-m.F[1]*k;
+      const sx=(fi%m.cols)*m.fw, sy=Math.floor(fi/m.cols)*m.fh; ctx.drawImage(cabecaAnim.img, sx, sy, m.fw, m.fh, ux, uy, m.fw*k, m.fh*k); return; } }
+  ctx.drawImage(cabecaImg, R.x, R.y, R.w, R.h);
 }
 function drawSubtitle(ctx, W, H, fmt, j, c, yFrac){
   if(legDinDe(j)){ legendaDinamica(ctx, W, H, j, c, tSrcAtual, yFrac); return; }
@@ -3623,10 +3629,11 @@ async function loadKit(){
   for(const [slot] of KIT_SLOTS){
     const it=await idb.get("kv","kit_"+slot).catch(()=>null); if(!it) continue;
     if(slot.startsWith("font")){ try{ const ff=new FontFace("PP Mori", it.data, {weight: slot==="font600"?"600":"400"}); await ff.load(); document.fonts.add(ff); if(slot==="font600") fontsReady=true; }catch(e){ console.error(e); } }
-    else if(slot==="buganim"){ try{ const meta=JSON.parse(new TextDecoder().decode(it.data)); if(meta.tipo==="gnt-bug-animado"){ const im=new Image(); await new Promise(r=>{ im.onload=r; im.onerror=r; im.src=meta.sprite; }); if(im.width) bugAnim={meta, img:im}; } }catch(e){ console.error(e); } }
+    else if(slot==="buganim"){ continue; try{ const meta=JSON.parse(new TextDecoder().decode(it.data)); if(meta.tipo==="gnt-bug-animado"){ const im=new Image(); await new Promise(r=>{ im.onload=r; im.onerror=r; im.src=meta.sprite; }); if(im.width) bugAnim={meta, img:im}; } }catch(e){ console.error(e); } }
     else { const url=URL.createObjectURL(new Blob([it.data],{type:it.type||"image/png"})); const im=new Image(); await new Promise(r=>{ im.onload=r; im.onerror=r; im.src=url; }); if(im.width) bugImgs[slot.replace("bug","")] = im; }
   }
   if(!fontsReady && await idb.get("kv","kit_font400").catch(()=>null)) fontsReady=true;
+  await carregarCabeca();
 }
 async function renderKit(){
   const rows=[];
@@ -3896,8 +3903,8 @@ function pvTarjaHTML(marca, fmt, tarja, legenda){
     else if(sp.tipo==="dividida"){ const [a,b]=String(tarja||"").split("|"); o2=`<div class="lg" style="bottom:auto;top:40%;color:${sp.texto};font-weight:800">${esc((a||"").trim())}</div><div class="lg" style="bottom:6%;color:${sp.texto};font-weight:800">${esc((b||"").trim())}</div>`; }
     return o2+(legenda&&sp.tipo!=="dividida"?`<div class="lg" style="color:${rg.cor}">${esc(legendaMarca({marca}, legenda))}</div>`:""); }
   let o="";
-  if(marca==="gnt" && fmt==="Tarja Sensacionalista") o=`<div class="band" style="background:#3912B2;color:#fff">${t}</div>`;
-  else if(marca==="gnt" && (fmt==="Tarja de Contexto"||fmt==="Vídeo Aspas")) o=`<div class="tj" style="${fmt==="Vídeo Aspas"?"color:#D5E9AA":""}">${fmt==="Vídeo Aspas"?"“"+t+"”":t}</div>`;
+  if(marca==="gnt" && fmt==="Tarja Sensacionalista") o=`<div class="band" style="background:#772260;color:#fff">${t}</div>`;
+  else if(marca==="gnt" && (fmt==="Tarja de Contexto"||fmt==="Vídeo Aspas")) o=`<div class="tj" style="${fmt==="Vídeo Aspas"?"color:#19A0C5":""}">${fmt==="Vídeo Aspas"?"“"+t+"”":t}</div>`;
   else if(fmt==="Tarja de Contexto") o=`<div class="band" style="background:${marca==="globoplay"?"#ECECEE":"#0D0F63"};color:${marca==="globoplay"?"#111":"#fff"};${marca==="telecine"?"text-transform:uppercase;font-weight:800":""}">${t}</div>`;
   else if(fmt==="Tela dividida"){ const [a,b]=String(tarja||"").split("|"); o=`<div class="lg" style="bottom:auto;top:40%;color:#FFE500;font-weight:800">${esc((a||"").trim())}</div><div class="lg" style="bottom:6%;color:#FFE500;font-weight:800">${esc((b||"").trim())}</div><div style="position:absolute;left:0;right:0;top:50%;height:2px;background:#000"></div>`; }
   const lg=legenda?`<div class="lg" style="color:${regraDe(marca).cor}">${esc(legendaMarca({marca}, legenda))}</div>`:"";
@@ -5411,10 +5418,10 @@ $("#calGrid").addEventListener("mousedown", e=>{ const p=e.target.closest(".cal-
 const BB = {}; const marcaOverlays = {gnt:{}};
 const BB_PADRAO = {
   gnt:{
-    cores:[["#3912B2","Roxo GNT","tarjas e caixas"],["#CA7CD8","Lilás","detalhes e selos"],["#D5E9AA","Lima","texto das aspas"],["#CC820D","Laranja",""],["#EA0F2F","Vermelho",""],["#0B0013","Preto","tarja sensacionalista preta"],["#FFFFFF","Branco","texto e tarja branca"]],
+    cores:[["#772260","Vinho","tarjas e caixas"],["#C460A4","Rosa neon","detalhes e selos"],["#19A0C5","Ciano","texto das aspas"],["#FB9555","Laranja",""],["#F67292","Rosa",""],["#17062D","Roxo noite","tarja sensacionalista preta"],["#FFFFFF","Branco","texto e tarja branca"]],
     fontes:[["PP Mori SemiBold","Tarjas, legendas e aspas","texto em caixa baixa, só a primeira maiúscula"],["Serifada didone (thumb especial)","Títulos das thumbs especiais","caixa alta, brincar com a disposição do título"]],
     regras:{
-      visuais:"Tarjas em caixa baixa (só a primeira letra maiúscula), blocadas e sem viúva, no máximo 2 linhas.\nContexto e Aspas: sempre roxas, fixas na abertura sem efeito, 4 s de leitura e só movimento de saída, nunca sobre o rosto.\nAspas: texto e aspas verdes, aspas nas pontas da caixa.\nSensacionalista: sempre 2 linhas, perto da base da faixa, 4 cores; bug centralizado embaixo.\nDemais formatos: bug alinhado à direita, em cima, na margem do 4x5.",
+      visuais:"Tarjas em caixa baixa (só a primeira letra maiúscula), blocadas e sem viúva, no máximo 2 linhas.\nContexto e Aspas: sempre vinho, fixas na abertura sem efeito, 4 s de leitura e só movimento de saída, nunca sobre o rosto.\nAspas: texto e aspas ciano, aspas nas pontas da caixa.\nSensacionalista: sempre 2 linhas, perto da base da faixa, 4 cores; bug centralizado embaixo.\nDemais formatos: bug alinhado à direita, em cima, na margem do 4x5.",
       estaticos:"Aspa estática (4x5): foto boa da pessoa, aspas grandes brancas, texto com palavras em destaque (bold), bug no canto superior direito. O vídeo vai 4x5 legendado com outline.\nTirinha (4x5): mosaico de 2 ou 4 telas, foto adaptada em 16:9 com boa qualidade, texto centralizado alinhado à base, evitar viúvas, sombra na parte inferior, bug 4x5 com 80% de opacidade.\nThumb especial IG e TikTok (9x16): título em caixa alta, brincando com a disposição, texto e foto dentro da margem 4x5, sombra na parte inferior, foto com boa qualidade.",
       legenda:"Legenda do vídeo branca com contorno. Maiúscula no começo e ponto final.",
       tom:"Afetuoso, próximo, coloquial, com humor leve e frases de identificação.",
@@ -5649,7 +5656,7 @@ function textoQueCabe(txt, {maxW, size, min, fonte, peso=400, pesoB=700, maxLinh
 }
 
 /* ---------- modelos ---------- */
-function bugGNT(W,H,op){ const P=typeof bugRect==="function"?bugRect(W,H,"4x5",{fmt:"Aspa"}):null; if(!P||!P.t||!P.t.img) return null; return {id:"logo", nome:"Logo", tipo:"ov", im:P.t.img, x:P.x, y:P.y, w:P.w, h:P.h, op:op||1}; }
+function bugGNT(W,H,op){ const R=typeof bugRect==="function"?cabecaRect(bugRect(W,H,"4x5",{fmt:"Aspa"}),{fmt:"Aspa"}):null; if(!R) return null; return {id:"logo", nome:"Logo", tipo:"ov", im:cabecaImg, x:R.x, y:R.y, w:R.w, h:R.h, op:op||1}; }
 function assinaturaMarca(m, fmt, W, H, tipo){ const ov=(marcaOverlays[m]||{})[fmt]||{}; const im=ov[tipo==="barra"?"barra":"logo"]; return im ? {id:"assin", nome:tipo==="barra"?"Barrinha":"Logo", tipo:"ov", im, x:0,y:0,w:W,h:H} : null; }
 const fotoLayer = (id, x,y,w,h, foco, nome) => ({id:"foto"+(nome||""), nome:"Foto"+(nome?" "+nome:""), tipo:"img", src:id, x,y,w,h, cx:foco?foco.cx:0.5, cy:foco?Math.max(0.3,foco.cy-0.06):0.42, s:1});
 function montarCamadas(E){
@@ -5684,7 +5691,7 @@ function montarCamadas(E){
     const th=disp.reduce((a,l)=>a+l.size*0.92,0); const y0=base-extra-th;
     L.push({id:"titulo", nome:"Título", tipo:"texto", fonte:'"Bodoni Moda", Didot, serif', peso:400, x:W/2, y:y0, align:"center", lh:0.92, cor:"#fff", sombra:true, linhas:disp});
     let y=y0+th+W*0.02;
-    if(p.tag){ L.push({id:"tag", nome:"Selo", tipo:"pill", t:p.tag.toLocaleUpperCase("pt-BR"), x:W/2, y, size:Math.round(W*0.042), fonte:F, peso:600, cor:"#CA7CD8", corT:"#fff"}); y+=W*0.075; }
+    if(p.tag){ L.push({id:"tag", nome:"Selo", tipo:"pill", t:p.tag.toLocaleUpperCase("pt-BR"), x:W/2, y, size:Math.round(W*0.042), fonte:F, peso:600, cor:"#C460A4", corT:"#fff"}); y+=W*0.075; }
     if(p.sub) L.push({id:"sub", nome:"Subtítulo", tipo:"texto", fonte:'"Bodoni Moda", Didot, serif', peso:400, x:W/2, y:y-W*0.012, align:"center", lh:1, cor:"#fff", sombra:true, linhas:[{palavras:palavrasDe(p.sub,true), size:Math.round(W*0.052)}]});
   }
   if(E.tpl.startsWith("gp-")){
@@ -6937,7 +6944,7 @@ function caber(ctx, s, maxW, fs, peso, fam){ let f=fs; for(let i=0;i<40;i++){ ct
 function quebraLn(ctx, s, maxW, fs, peso, fam, maxL=3){ ctx.font=`${peso} ${fs}px ${fam}`; const ws=String(s||"").split(/\s+/).filter(Boolean); const ls=[]; let l=""; for(const w of ws){ const c=l?l+" "+w:w; if(ctx.measureText(c).width>maxW && l){ ls.push(l); l=w; } else l=c; } if(l) ls.push(l); return ls.slice(0,maxL); }
 function estiloMarca(m){
   const M=MARCAS[m]||MARCAS.gnt;
-  if(m==="gnt") return {cor:"#3912B2", cor2:"#D5E9AA", tx:"#FFFFFF", fam:FONT(), famVar:FONT(), varOk:false, mono:'"Geist Mono", monospace'};
+  if(m==="gnt") return {cor:"#772260", cor2:"#19A0C5", tx:"#FFFFFF", fam:FONT(), famVar:FONT(), varOk:false, mono:'"Geist Mono", monospace'};
   const ref=(M.fmts&&M.fmts[0]&&M.fmts[0].fonte)||M.fonteTit||"titulos";
   const fam=famCanvas(ref, m, '"Geist", "DM Sans", sans-serif');
   let famVar=fam, varOk=false; const gf = ref && ref.tipo==="gf" ? ref.fam : null;
