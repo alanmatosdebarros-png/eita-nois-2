@@ -1373,7 +1373,7 @@ html[data-tema] .ini-acv b{font-variant-numeric:tabular-nums}
             <option value="9x16">9x16</option><option value="1x1">1x1</option><option value="4x5">4x5</option>
             <option value="9x16,1x1" selected>9x16 e 1x1</option><option value="9x16,4x5">9x16 e 4x5</option><option value="9x16,4x5,1x1">9x16, 4x5 e 1x1</option></select></label>
           <label class="f">Tipo de corte<select id="tipoSel">
-            <option value="aspa">Aspa (até 59 s)</option><option value="trecho">Trecho (até 2min30)</option><option value="longo">Trecho longo (6 a 10 min)</option></select></label>
+            <option value="aspa">Aspa (até 59 s)</option><option value="trecho">Trecho (até 2min30)</option><option value="medio">Corte (1 a 5 min)</option><option value="longo">Trecho longo (6 a 10 min)</option></select></label>
           <label class="f">Prazo<input type="date" id="prazoIn" style="background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 11px;width:100%"></label>
           <label class="f">Nome do job<input type="text" id="tituloIn"></label>
           <label class="f">Responsável<select id="respIn"></select></label>
@@ -2163,7 +2163,7 @@ const sleep = ms => new Promise(r=>setTimeout(r, ms));
 const ORDER = ["papo","saia","avisa","angelica","qheep","doce","infiltrado","alto"];
 const STATUSES = ["Em edição","Em revisão","Em aprovação","Ajustes pedidos","Aprovado"];
 const FMTS = {"9x16":[1080,1920], "4x5":[1080,1350], "1x1":[1080,1080]};
-const LIMITS = {aspa:{max:59,label:"Aspa: até 59 s"}, trecho:{max:150,label:"Trecho: até 2min30"}, longo:{min:360,max:600,label:"Trecho longo: 6 a 10 min"}};
+const LIMITS = {aspa:{max:59,label:"Aspa: até 59 s"}, trecho:{max:150,label:"Trecho: até 2min30"}, medio:{min:60,max:300,label:"Corte: 1 a 5 min"}, longo:{min:360,max:600,label:"Trecho longo: 6 a 10 min"}};
 
 /* ---------- marcas ---------- */
 const MARCAS = {
@@ -4411,7 +4411,7 @@ async function mandarPraProducao(it, trechos, o={}){
   if([...$("#progSel").options].some(x=>x.value===pg)) $("#progSel").value=pg;
   $("#epIn").value=it.ep||"";
   renderRows(trechos.map(c=>({a:showT(c.s), b:showT(c.e)})));
-  const tot=trechos.reduce((x,c)=>x+(c.e-c.s),0); $("#tipoSel").value = tot<=59?"aspa":tot<=150?"trecho":"longo"; checkDur();
+  const tot=trechos.reduce((x,c)=>x+(c.e-c.s),0); $("#tipoSel").value = tot<=59?"aspa":tot<=150?"trecho":tot<=300?"medio":"longo"; checkDur();
   if(o.tarja!=null) $("#tarjaIn").value=o.tarja||"";
   if(o.fmt && formatosDe(MARCA).includes(o.fmt)){ $("#fmtSel").value=o.fmt; fmtSelChanged(); }
   const h=await idb.get("handles","a:"+it.id).catch(()=>null);
