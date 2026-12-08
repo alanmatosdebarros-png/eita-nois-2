@@ -2351,6 +2351,27 @@ function detectFaces(){
   for(const f of all){ if(f[2]<0.008) continue; const dup=out.find(o=>Math.hypot(o[0]-f[0],o[1]-f[1])<Math.max(o[2],f[2])*0.5); if(!dup) out.push(f); }
   return out.slice(0,8);
 }
+/* ---------- sincronia da legenda: mede o atraso do áudio gravado comparando com o áudio do arquivo ---------- */
+async function leitoresDoArquivo(file){
+  try{ const M=await mbLoad(); const input=new M.Input({source:new M.BlobSource(file), formats:M.ALL_FORMATS}); const ats=await input.getAudioTracks(); const ls=[];
+    for(const at of ats){ try{ if(await at.canDecode()) ls.push(await leitorDeAudio(M, at)); }catch(e){} } return ls; }catch(e){ console.warn("áudio do arquivo", e); return []; }
+}
+function envelopeLog(pcm, n){ const out=new Float32Array(n); for(let k=0;k<n;k++){ let q=0; const o=k*160; for(let i=0;i<160;i++){ const v=pcm[o+i]||0; q+=v*v; } out[k]=Math.log(1e-4+Math.sqrt(q/160)); } return out; }
+/* devolve {d, r}: o áudio gravado no ponto i é do tempo (início da janela + d + i). d negativo = o gravado estava atrasado */
+function atrasoEntre(rt, wa, dec, decT0){
+  const n=Math.min(6000, Math.floor(rt.length/160)), nd=Math.floor(dec.length/160); if(n<500||nd<500) return null;
+  const A=envelopeLog(rt,n), D=envelopeLog(dec,nd); let best=-2, bestL=0;
+  for(let L=-300; L<=300; L++){ const off=Math.round((wa+L/100-decT0)*100); let m=0,sa=0,sd=0,saa=0,sdd=0,sad=0;
+    for(let i=0;i<n;i++){ const j=i+off; if(j<0||j>=nd) continue; const a=A[i], d=D[j]; sa+=a; sd+=d; saa+=a*a; sdd+=d*d; sad+=a*d; m++; }
+    if(m<n*0.6) continue; const ma=sa/m, md=sd/m, r=(sad/m-ma*md)/Math.sqrt(Math.max(1e-12,(saa/m-ma*ma)*(sdd/m-md*md))); if(r>best){ best=r; bestL=L; } }
+  return best>0.35 ? {d:bestL/100, r:best} : null;
+}
+async function medirAtraso(rt, w, leitores){
+  let melhor=null;
+  for(const ler of leitores){ try{ const a=Math.max(0,w.a-3.5), b=Math.min(w.b, w.a+63.5); const x=await ler(a,b); if(!x||!x.pcm) continue;
+    const m=atrasoEntre(rt, w.a, x.pcm, x.t0!=null?x.t0:a); if(m && (!melhor||m.r>melhor.r)) melhor=m; }catch(e){ console.warn("medir atraso", e); } }
+  return melhor;
+}
 let workletReady=null;
 function ensureWorklet(){
   if(workletReady) return workletReady;
@@ -2795,15 +2816,15 @@ async function analyze(j){
   step("asr","run");
   let cues=[];
   if(asrOk && asr){
-    /* áudio lido direto do arquivo, com o tempo exato de cada amostra. O áudio gravado enquanto o vídeo toca chega atrasado
-       em relação à imagem, e isso deixava a legenda atrasada. Se a leitura direta falhar, usa o áudio gravado. */
-    let leitor=null; try{ const M=await mbLoad(); const input=new M.Input({source:new M.BlobSource(file), formats:M.ALL_FORMATS}); const at=await input.getPrimaryAudioTrack(); if(at) leitor=await leitorDeAudio(M, at); }catch(e){ console.warn("leitura direta do áudio", e); leitor=null; }
+    /* a transcrição ouve o áudio gravado enquanto o vídeo toca (é o que a pessoa ouve). Esse áudio chega um pouco atrasado
+       em relação à imagem, então o atraso é medido comparando com o áudio lido direto do arquivo, e as legendas são puxadas pro tempo certo. */
+    const leitores=await leitoresDoArquivo(file);
     for(let i=0;i<pcmWins.length;i++){
       const {w:w0,chunks,rate}=pcmWins[i];
       step("asr","run",`trecho ${i+1} de ${pcmWins.length}: preparando áudio`);
-      let pcm=null, w=w0;
-      if(leitor){ try{ const r=await leitor(w0.a, w0.b); if(r && r.pcm && r.pcm.length>16000){ pcm=r.pcm; w=Object.assign({}, w0, {a:(r.t0!=null?r.t0:w0.a)}); } }catch(e){ console.warn("leitura direta do áudio", e); } }
-      if(!pcm) pcm=await resample16k(chunks, rate);
+      const pcm=await resample16k(chunks, rate);
+      let w=w0; const atraso=await medirAtraso(pcm, w0, leitores);
+      if(atraso){ w=Object.assign({}, w0, {a:w0.a+atraso.d}); console.info(`legenda: atraso medido ${atraso.d.toFixed(2)} s (confiança ${atraso.r.toFixed(2)})`); }
       step("asr","run",`trecho ${i+1} de ${pcmWins.length}: transcrevendo`);
       let out=null, words=null;
       try{ out=await asr(pcm, {language:"portuguese", task:"transcribe", return_timestamps:"word", chunk_length_s:30, stride_length_s:5});
